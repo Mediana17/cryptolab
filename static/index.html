@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F0E8">
+  <meta name="description" content="CryptoLab — simulator kriptografi klasik untuk belajar dan bereksperimen.">
+  <title>CryptoLab — Classical Cryptography Simulator</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/script.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="CryptoLab beranda">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M8 13V9a8 8 0 0 1 16 0v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+            <rect x="5" y="13" width="22" height="16" rx="4" fill="currentColor"/>
+            <circle cx="16" cy="21" r="2" fill="#29221E"/>
+            <path d="M16 23v2" stroke="#29221E" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-name">CryptoLab</span>
+          <span class="brand-subtitle">Classical Cryptography Simulator</span>
+        </span>
+      </a>
+      <div class="header-actions">
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Aktifkan tema gelap" aria-pressed="false" title="Aktifkan tema gelap">
+          <span id="themeIcon" aria-hidden="true">☾</span>
+          <span id="themeLabel">Gelap</span>
+        </button>
+        <span class="header-tag"><span class="status-dot"></span> SIX CLASSICAL CIPHERS</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <p class="eyebrow">LEARN · ENCRYPT · EXPLORE</p>
+        <h1>Rahasia klasik,<br><em>dirangkai ulang.</em></h1>
+        <p class="intro-copy">Jelajahi cara kerja cipher klasik melalui simulasi interaktif. Masukkan teks atau file, pilih algoritma, lalu amati hasil transformasinya.</p>
+      </section>
+
+      <section class="algorithm-bar card" aria-labelledby="algorithm-heading">
+        <div class="algorithm-select-copy">
+          <span class="section-kicker">01 / ALGORITMA</span>
+          <h2 id="algorithm-heading">Pilih metode cipher</h2>
+        </div>
+        <label class="select-wrap" for="algorithm">
+          <span class="visually-hidden">Algoritma</span>
+          <select id="algorithm" name="algorithm">
+            <option value="vigenere">Vigenere Standard</option>
+            <option value="autokey">Auto-Key Vigenere</option>
+            <option value="extended">Extended Vigenere</option>
+            <option value="playfair">Playfair Cipher</option>
+            <option value="affine">Affine Cipher</option>
+            <option value="hill">Hill Cipher</option>
+          </select>
+          <span class="select-chevron" aria-hidden="true">⌄</span>
+        </label>
+      </section>
+
+      <div class="algorithm-description card">
+        <div class="description-symbol" aria-hidden="true">✳</div>
+        <div>
+          <p class="section-kicker">TENTANG ALGORITMA</p>
+          <p id="algorithmDescription" class="description-text"></p>
+        </div>
+      </div>
+
+      <section class="workspace" aria-label="Area enkripsi dan dekripsi">
+        <article class="card input-card">
+          <div class="card-heading">
+            <div>
+              <span class="section-kicker">02 / INPUT</span>
+              <h2>Siapkan pesan</h2>
+            </div>
+            <span class="step-number">A</span>
+          </div>
+
+          <label class="field-label" for="text" id="textLabel">Plaintext / Ciphertext</label>
+          <textarea id="text" name="text" spellcheck="false" placeholder="Ketik atau tempel pesan di sini..."></textarea>
+          <p class="field-hint" id="characterInfo"></p>
+
+          <div class="file-field">
+            <label class="field-label" for="file">File input <span class="optional-tag">OPSIONAL</span></label>
+            <div class="file-control">
+              <span class="file-icon" aria-hidden="true">↥</span>
+              <span class="file-copy">
+                <strong id="fileName">Pilih file untuk diproses</strong>
+                <small id="fileHint">Isi file akan menggantikan teks di atas.</small>
+              </span>
+              <input id="file" name="file" type="file">
+            </div>
+          </div>
+
+          <div class="key-field">
+            <label class="field-label" for="key" id="keyLabel">Kunci alfabet</label>
+            <input id="key" name="key" type="text" autocomplete="off" spellcheck="false" placeholder="Masukkan kunci">
+            <p class="field-hint" id="keyHint"></p>
+          </div>
+
+          <div id="extendedOptions" class="extended-options" hidden>
+            <div class="option-grid">
+              <div>
+                <label class="field-label" for="format">Format ciphertext</label>
+                <select id="format" name="format">
+                  <option value="base64">Base64</option>
+                  <option value="hex">Hexadecimal</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="inputFormat">Format file saat dekripsi</label>
+                <select id="inputFormat" name="inputFormat">
+                  <option value="raw">Byte mentah</option>
+                  <option value="base64">Base64</option>
+                  <option value="hex">Hexadecimal</option>
+                </select>
+              </div>
+            </div>
+            <div class="option-grid result-format-row">
+              <div>
+                <label class="field-label" for="resultView">Tampilan hasil</label>
+                <select id="resultView" name="resultView">
+                  <option value="plaintext">Plaintext UTF-8</option>
+                  <option value="base64">Base64</option>
+                  <option value="hex">Hexadecimal</option>
+                </select>
+              </div>
+              <p class="field-hint format-hint">Teks dekripsi UTF-8 ditampilkan langsung. Data biner tetap sebagai byte dan dapat diunduh.</p>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="encryptButton" class="button button-primary" type="button">
+              <span aria-hidden="true">↗</span> Enkripsi
+            </button>
+            <button id="decryptButton" class="button button-secondary" type="button">
+              <span aria-hidden="true">↙</span> Dekripsi
+            </button>
+            <button id="resetButton" class="button button-quiet" type="button">Reset</button>
+          </div>
+        </article>
+
+        <article class="card result-card">
+          <div class="card-heading">
+            <div>
+              <span class="section-kicker">03 / OUTPUT</span>
+              <h2>Hasil transformasi</h2>
+            </div>
+            <span class="step-number">B</span>
+          </div>
+
+          <div id="emptyResult" class="empty-result">
+            <span class="empty-glyph" aria-hidden="true">⌁</span>
+            <strong>Hasil Anda akan muncul di sini</strong>
+            <span>Pilih enkripsi atau dekripsi untuk memulai.</span>
+          </div>
+          <label class="visually-hidden" for="result">Hasil enkripsi atau dekripsi</label>
+          <textarea id="result" name="result" class="result-output" readonly placeholder="Output akan ditampilkan di sini..." hidden></textarea>
+
+          <div id="matrixPanel" class="matrix-panel" hidden>
+            <div class="matrix-heading">
+              <h3>Matriks kunci Playfair</h3>
+              <span>5 × 5</span>
+            </div>
+            <div id="keyMatrix" class="key-matrix" aria-label="Matriks kunci Playfair"></div>
+            <p class="matrix-note">I dan J berbagi satu sel. X (atau Q untuk pemisah X) digunakan sebagai filler; karakter filler tidak otomatis dihapus saat dekripsi.</p>
+          </div>
+
+          <div id="status" class="status-message" role="status" aria-live="polite"></div>
+
+          <div class="result-actions">
+            <button id="copyButton" class="button button-secondary" type="button" disabled>
+              <span aria-hidden="true">▣</span> Salin hasil
+            </button>
+            <button id="downloadButton" class="button button-primary" type="button" disabled>
+              <span aria-hidden="true">↓</span> Download hasil
+            </button>
+          </div>
+          <p class="result-footnote">CryptoLab memproses teks di sesi ini saja. File alfabet-26 menghasilkan teks yang sudah dinormalisasi.</p>
+        </article>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>CryptoLab</span>
+      <span>Eksperimen kriptografi klasik untuk pembelajaran.</span>
+    </footer>
+  </div>
+</body>
+</html>

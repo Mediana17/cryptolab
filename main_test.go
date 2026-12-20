@@ -180,17 +180,53 @@ func TestHomeIncludesCipherControls(t *testing.T) {
 		t.Fatalf("HTTP status = %d, want %d", response.Code, http.StatusOK)
 	}
 	for _, control := range [][]byte{
-		[]byte(`option value="playfair"`),
-		[]byte(`option value="affine"`),
-		[]byte(`option value="hill"`),
+		[]byte(`CryptoLab — Classical Cryptography Simulator`),
+		[]byte(`/static/style.css`),
+		[]byte(`/static/script.js`),
+		[]byte(`id="themeToggle"`),
+		[]byte(`id="algorithm"`),
 		[]byte(`id="matrixPanel"`),
-		[]byte(`Masukkan kunci a,b (contoh: 7,10)`),
-		[]byte(`2x2: 3,3;2,5 | 3x3: 17,17,5;21,18,21;2,2,19`),
-		[]byte(`/api/playfair/`),
-		[]byte(`/api/'+algorithm+'/'+action`),
 	} {
 		if !bytes.Contains(response.Body.Bytes(), control) {
 			t.Errorf("home page does not include %q", control)
+		}
+	}
+}
+
+func TestRouterServesStaticAssetsAndKeepsCipherEndpoints(t *testing.T) {
+	router := newRouter()
+	for _, path := range []string{"/static/style.css", "/static/script.js"} {
+		request := httptest.NewRequest(http.MethodGet, path, nil)
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, request)
+		if response.Code != http.StatusOK {
+			t.Errorf("GET %s returned HTTP %d", path, response.Code)
+		}
+	}
+
+	expected := map[string]bool{
+		"POST /api/vigenere/encrypt": false,
+		"POST /api/vigenere/decrypt": false,
+		"POST /api/autokey/encrypt":  false,
+		"POST /api/autokey/decrypt":  false,
+		"POST /api/extended/encrypt": false,
+		"POST /api/extended/decrypt": false,
+		"POST /api/playfair/encrypt": false,
+		"POST /api/playfair/decrypt": false,
+		"POST /api/affine/encrypt":   false,
+		"POST /api/affine/decrypt":   false,
+		"POST /api/hill/encrypt":     false,
+		"POST /api/hill/decrypt":     false,
+	}
+	for _, route := range router.Routes() {
+		key := route.Method + " " + route.Path
+		if _, exists := expected[key]; exists {
+			expected[key] = true
+		}
+	}
+	for route, found := range expected {
+		if !found {
+			t.Errorf("router is missing existing endpoint %s", route)
 		}
 	}
 }

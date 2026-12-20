@@ -42,7 +42,20 @@ type cipherResponse struct {
 }
 
 func main() {
+	router := newRouter()
+
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	if err := router.Run(":" + port); err != nil {
+		panic(err)
+	}
+}
+
+func newRouter() *gin.Engine {
 	router := gin.Default()
+	router.Static("/static", "./static")
 	router.GET("/", showHome)
 	router.POST("/api/vigenere/encrypt", encryptVigenere)
 	router.POST("/api/vigenere/decrypt", decryptVigenere)
@@ -56,58 +69,11 @@ func main() {
 	router.POST("/api/hill/decrypt", decryptHill)
 	router.POST("/api/extended/encrypt", encryptExtended)
 	router.POST("/api/extended/decrypt", decryptExtended)
-
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-	if err := router.Run(":" + port); err != nil {
-		panic(err)
-	}
+	return router
 }
 
 func showHome(c *gin.Context) {
-	c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(`<!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kripto UAS</title><style>
-body{font:16px system-ui,sans-serif;max-width:760px;margin:3rem auto;padding:0 1rem;color:#172033;background:#f5f7fb}
-main{background:white;padding:2rem;border-radius:16px;box-shadow:0 8px 30px #17203314}label{display:block;margin:1rem 0 .35rem;font-weight:600}
-textarea,input,select{box-sizing:border-box;width:100%;padding:.8rem;border:1px solid #cbd3df;border-radius:8px;font:inherit}textarea{min-height:130px}
-.buttons{display:flex;gap:.75rem;margin-top:1rem}button{padding:.75rem 1rem;border:0;border-radius:8px;background:#2458d3;color:white;font-weight:600;cursor:pointer}
-#status{min-height:1.5rem;color:#a32626}small{color:#596579}.extended-only{display:none}#keyMatrix{padding:1rem;background:#f5f7fb;border-radius:8px;font:1rem monospace;line-height:1.6}
-</style></head><body><main><h1>Kripto UAS</h1>
-<label for="algorithm">Algoritma</label><select id="algorithm" onchange="updateMode()"><option value="vigenere">Vigenere Standar</option><option value="autokey">Auto-Key Vigenere</option><option value="playfair">Playfair Cipher</option><option value="affine">Affine Cipher</option><option value="hill">Hill Cipher</option><option value="extended">Extended Vigenere (256 byte)</option></select>
-<label for="text">Plaintext / Ciphertext</label><textarea id="text" placeholder="Masukkan teks"></textarea>
-<label id="fileLabel" for="file">Atau pilih file</label><input id="file" type="file"><small id="fileHelp"></small>
-<div id="extendedOptions" class="extended-only"><label for="format">Format tampilan hasil / ciphertext teks</label><select id="format"><option value="base64">Base64</option><option value="hex">Hex</option></select>
-<label for="inputFormat">Format input saat dekripsi (file upload)</label><select id="inputFormat"><option value="raw">Byte mentah (file hasil download)</option><option value="base64">Base64</option><option value="hex">Hex</option></select>
-<label for="resultView">Format tampilan hasil</label><select id="resultView"><option value="plaintext">Plaintext UTF-8</option><option value="base64">Base64</option><option value="hex">Hex</option></select>
-<small>Input teks saat dekripsi ditafsirkan sebagai format Base64/Hex yang dipilih di atas. Upload file mentah untuk mendekripsi byte ciphertext secara langsung.</small></div>
-<label for="key">Kunci</label><input id="key" placeholder="Masukkan kunci"><small id="keyHelp"></small>
-<div class="buttons"><button onclick="run('encrypt')">Enkripsi</button><button onclick="run('decrypt')">Dekripsi</button><button id="download" onclick="downloadResult()" style="display:none">Download hasil</button></div>
-<label for="result">Hasil</label><textarea id="result" readonly></textarea><p id="status" role="status"></p>
-<div id="matrixPanel" hidden><label>Matriks kunci Playfair (5x5)</label><pre id="keyMatrix"></pre></div>
-<div class="buttons"><button id="copy" onclick="copyResult()">Salin hasil</button></div>
-<small>Vigenere standar, Auto-Key, Affine, dan Hill memproses huruf A-Z. Playfair menggabungkan I/J; hasil dekripsi Playfair mempertahankan filler. Hill menambahkan X untuk melengkapi blok dan mempertahankannya saat dekripsi. Extended Vigenere memproses seluruh byte 0-255.</small>
-</main><script>
-let lastBytes=null,lastDownloadName='hasil-extended-vigenere.bin',lastIsText=false,lastText='',lastFormat='base64',lastAction='',lastTextDownload=null,lastTextDownloadName='hasil.txt';
-function updateMode(){const algorithm=document.getElementById('algorithm').value;const extended=algorithm==='extended';document.getElementById('extendedOptions').style.display=extended?'block':'none';document.getElementById('file').style.display='block';document.getElementById('fileLabel').textContent=extended?'Atau pilih file teks / biner':'Atau upload file teks (.txt)';document.getElementById('file').accept=extended?'':'.txt,text/plain';document.getElementById('fileHelp').textContent=extended?'Extended Vigenere memproses byte file.':'Cipher alfabet-26 hanya menerima file .txt UTF-8; karakter selain A-Z dibuang dan file biner tidak dapat dipulihkan.';document.getElementById('key').placeholder=algorithm==='affine'?'Masukkan kunci a,b (contoh: 7,10)':algorithm==='hill'?'Masukkan matriks kunci Hill':'Masukkan kunci';document.getElementById('keyHelp').textContent=algorithm==='hill'?'2x2: 3,3;2,5 | 3x3: 17,17,5;21,18,21;2,2,19':'';document.getElementById('download').style.display='none';document.getElementById('matrixPanel').hidden=true;lastBytes=null;lastTextDownload=null}
-function decodeResult(value,format){if(format==='hex'){if(value.length%2)throw new Error('Panjang HEX tidak valid');const bytes=new Uint8Array(value.length/2);for(let i=0;i<bytes.length;i++){const b=parseInt(value.slice(i*2,i*2+2),16);if(Number.isNaN(b))throw new Error('HEX tidak valid');bytes[i]=b}return bytes}const raw=atob(value);return Uint8Array.from(raw,ch=>ch.charCodeAt(0))}
-function bytesToBase64(bytes){let binary='';const size=0x8000;for(let i=0;i<bytes.length;i+=size)binary+=String.fromCharCode(...bytes.subarray(i,i+size));return btoa(binary)}
-function bytesToHex(bytes){return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
-function renderExtendedResult(){if(!lastBytes)return;let view=document.getElementById('resultView').value;if(view==='plaintext'){if(lastIsText){document.getElementById('result').value=lastText;return}view=lastFormat}document.getElementById('result').value=view==='hex'?bytesToHex(lastBytes):bytesToBase64(lastBytes)}
-async function runExisting(action){const status=document.getElementById('status');status.textContent='';lastBytes=null;lastIsText=false;document.getElementById('download').style.display='none';try{const algorithm=document.getElementById('algorithm').value;let response,data;if(algorithm==='extended'){const form=new FormData();const file=document.getElementById('file').files[0];const format=document.getElementById('format').value;form.append('key',document.getElementById('key').value);form.append('format',format);form.append('input_format',document.getElementById('inputFormat').value);if(file)form.append('file',file);else form.append('text',document.getElementById('text').value);response=await fetch('/api/extended/'+action,{method:'POST',body:form});data=await response.json();if(!response.ok)throw new Error(data.error||'Permintaan gagal');lastBytes=decodeResult(data.result,data.format);lastFormat=data.format;lastAction=action;lastDownloadName=data.download_name||'hasil-extended-vigenere.bin';const fileResult=Boolean(file)||(data.download_name&&data.download_name!=='hasil-extended-vigenere.bin');if(action==='decrypt'&&!fileResult){try{lastText=new TextDecoder('utf-8',{fatal:true}).decode(lastBytes);lastIsText=true}catch(_){lastIsText=false;status.textContent='Hasil dekripsi berupa data biner; tampilkan sebagai Base64/Hex atau unduh file.'}}else if(action==='decrypt'){status.textContent='File didekripsi sebagai byte; unduh untuk mempertahankan seluruh isi file.'}const view=document.getElementById('resultView');view.value=action==='decrypt'&&lastIsText?'plaintext':format;renderExtendedResult();document.getElementById('download').style.display='inline-block';return}const file=document.getElementById('file').files[0];if(file)throw new Error('Upload file hanya tersedia untuk Extended Vigenere');response=await fetch('/api/'+algorithm+'/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:document.getElementById('text').value,key:document.getElementById('key').value})});data=await response.json();if(!response.ok)throw new Error(data.error||'Permintaan gagal');document.getElementById('result').value=data.result}catch(error){status.textContent=error.message}}
-async function run(action){const algorithm=document.getElementById('algorithm').value;const panel=document.getElementById('matrixPanel');panel.hidden=algorithm!=='playfair';if(algorithm!=='playfair'){return runExisting(action)}const status=document.getElementById('status');status.textContent='';document.getElementById('result').value='';try{const response=await fetch('/api/playfair/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:document.getElementById('text').value,key:document.getElementById('key').value})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Permintaan gagal');document.getElementById('result').value=data.result;document.getElementById('keyMatrix').textContent=data.matrix.map(row=>row.split('').join(' ')).join('\n');if(action==='decrypt')status.textContent='Hasil dekripsi mempertahankan huruf filler/padding; X atau Q dapat berasal dari plaintext asli.'}catch(error){panel.hidden=true;status.textContent=error.message}}
-document.getElementById('algorithm').addEventListener('change',()=>{document.getElementById('matrixPanel').hidden=true});
-function downloadResult(){if(!lastBytes)return;const url=URL.createObjectURL(new Blob([lastBytes],{type:'application/octet-stream'}));const link=document.createElement('a');link.href=url;link.download=lastDownloadName;link.click();URL.revokeObjectURL(url)}
-const runExtendedUI=run;
-run=async function(action){const algorithm=document.getElementById('algorithm').value;if(algorithm==='extended'){lastTextDownload=null;return runExtendedUI(action)}const status=document.getElementById('status');const panel=document.getElementById('matrixPanel');panel.hidden=algorithm!=='playfair';status.textContent='';lastBytes=null;lastTextDownload=null;document.getElementById('download').style.display='none';try{const file=document.getElementById('file').files[0];let response;if(file){const form=new FormData();form.append('key',document.getElementById('key').value);form.append('file',file);response=await fetch('/api/'+algorithm+'/'+action,{method:'POST',body:form})}else{response=await fetch('/api/'+algorithm+'/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:document.getElementById('text').value,key:document.getElementById('key').value})})}const data=await response.json();if(!response.ok)throw new Error(data.error||'Permintaan gagal');document.getElementById('result').value=data.result;lastTextDownload=data.result;lastTextDownloadName=data.download_name||'hasil_'+algorithm+'_'+action+'.txt';if(algorithm==='playfair'){document.getElementById('keyMatrix').textContent=data.matrix.map(row=>row.split('').join(' ')).join('\n');if(action==='decrypt')status.textContent='Hasil dekripsi mempertahankan huruf filler/padding; X atau Q dapat berasal dari plaintext asli.'}else{panel.hidden=true;if(action==='decrypt'&&algorithm==='hill')status.textContent='Hasil dekripsi mempertahankan X padding.'}document.getElementById('download').style.display='inline-block'}catch(error){panel.hidden=true;status.textContent=error.message}};
-const downloadExtendedResult=downloadResult;
-downloadResult=function(){if(lastTextDownload!==null){const url=URL.createObjectURL(new Blob([lastTextDownload],{type:'text/plain;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download=lastTextDownloadName;link.click();URL.revokeObjectURL(url);return}downloadExtendedResult()};
-async function copyResult(){try{await navigator.clipboard.writeText(document.getElementById('result').value);document.getElementById('status').textContent='Hasil disalin.'}catch(_){document.getElementById('status').textContent='Gagal menyalin hasil.'}}
-document.getElementById('resultView').addEventListener('change',renderExtendedResult);
-updateMode();
-</script></body></html>`))
+	c.File("static/index.html")
 }
 
 func encryptVigenere(c *gin.Context) {
